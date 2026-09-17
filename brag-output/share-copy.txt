@@ -1,0 +1,1 @@
+Audit Bee reads a compliance program guide the way an auditor does, by chapter, article and annex, then judges the evidence and writes the Full Audit Final Report as a .docx. The first version found 2 requirements in a 175 page EU regulation. That number is why the parser now handles four different document shapes.
