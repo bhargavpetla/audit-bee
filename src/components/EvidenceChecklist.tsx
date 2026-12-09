@@ -22,21 +22,21 @@ interface Props {
 function StatusIcon({ status }: { status: EvidenceItem['status'] }) {
   switch (status) {
     case 'provided':
-      return <CheckCircle2 className="w-4 h-4 text-green-500 shrink-0" />;
+      return <CheckCircle2 className="w-4 h-4 text-verdict-provided shrink-0" />;
     case 'missing':
-      return <XCircle className="w-4 h-4 text-red-500 shrink-0" />;
+      return <XCircle className="w-4 h-4 text-verdict-missing shrink-0" />;
     case 'partial':
-      return <AlertCircle className="w-4 h-4 text-amber-500 shrink-0" />;
+      return <AlertCircle className="w-4 h-4 text-verdict-partial shrink-0" />;
     default:
-      return <Circle className="w-4 h-4 text-gray-300 shrink-0" />;
+      return <Circle className="w-4 h-4 text-[rgba(20,20,60,0.25)] shrink-0" />;
   }
 }
 
 const STATUS_STYLES: Record<EvidenceItem['status'], string> = {
-  provided: 'bg-green-100 text-green-700',
-  missing: 'bg-red-100 text-red-700',
-  partial: 'bg-amber-100 text-amber-700',
-  'not-checked': 'bg-gray-100 text-gray-500',
+  provided: 'bg-verdict-provided-soft text-verdict-provided',
+  missing: 'bg-verdict-missing-soft text-verdict-missing',
+  partial: 'bg-verdict-partial-soft text-verdict-partial',
+  'not-checked': 'bg-[rgba(20,20,60,0.06)] text-muted',
 };
 
 const STATUS_LABELS: Record<EvidenceItem['status'], string> = {
@@ -49,7 +49,7 @@ const STATUS_LABELS: Record<EvidenceItem['status'], string> = {
 function StatusBadge({ status }: { status: EvidenceItem['status'] }) {
   return (
     <span
-      className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full whitespace-nowrap ${STATUS_STYLES[status]}`}
+      className={`text-[12px] font-medium px-1.5 py-0.5 rounded-full whitespace-nowrap ${STATUS_STYLES[status]}`}
     >
       {STATUS_LABELS[status]}
     </span>
@@ -109,42 +109,42 @@ function SummaryBar({
   const total = all.length;
 
   const filters: { key: StatusFilter; label: string; count: number; tone: string }[] = [
-    { key: 'all', label: 'All', count: total, tone: 'text-gray-600' },
-    { key: 'provided', label: 'Provided', count: counts.provided, tone: 'text-green-600' },
-    { key: 'partial', label: 'Partial', count: counts.partial, tone: 'text-amber-600' },
-    { key: 'missing', label: 'Missing', count: counts.missing, tone: 'text-red-600' },
-    { key: 'not-checked', label: 'Not checked', count: counts['not-checked'], tone: 'text-gray-400' },
+    { key: 'all', label: 'All', count: total, tone: 'text-ink' },
+    { key: 'provided', label: 'Provided', count: counts.provided, tone: 'text-verdict-provided' },
+    { key: 'partial', label: 'Partial', count: counts.partial, tone: 'text-verdict-partial' },
+    { key: 'missing', label: 'Missing', count: counts.missing, tone: 'text-verdict-missing' },
+    { key: 'not-checked', label: 'Not checked', count: counts['not-checked'], tone: 'text-muted' },
   ];
 
   return (
-    <div className="mb-3 bg-white rounded-xl border border-gray-100 p-3">
+    <div className="mb-3 bg-white rounded-2xl shadow-tile p-4">
       <div className="flex items-center justify-between mb-2">
-        <span className="text-[11px] font-semibold text-gray-600">
+        <span className="text-[13px] font-semibold text-body">
           Evidence Progress
         </span>
-        <span className="text-[10px] text-gray-400">
+        <span className="text-[12px] text-muted">
           {countControlPoints(sections)} controls &bull; {total} items
         </span>
       </div>
 
       {/* Progress bar */}
-      <div className="h-2 bg-gray-100 rounded-full overflow-hidden mb-2">
+      <div className="h-2 bg-[rgba(20,20,60,0.07)] rounded-full overflow-hidden mb-2">
         <div className="h-full flex">
           {counts.provided > 0 && (
             <div
-              className="bg-green-500 transition-all"
+              className="bg-verdict-provided transition-all"
               style={{ width: `${(counts.provided / total) * 100}%` }}
             />
           )}
           {counts.partial > 0 && (
             <div
-              className="bg-amber-400 transition-all"
+              className="bg-pink transition-all"
               style={{ width: `${(counts.partial / total) * 100}%` }}
             />
           )}
           {counts.missing > 0 && (
             <div
-              className="bg-red-400 transition-all"
+              className="bg-verdict-missing transition-all"
               style={{ width: `${(counts.missing / total) * 100}%` }}
             />
           )}
@@ -158,7 +158,7 @@ function SummaryBar({
             key={f.key}
             onClick={() => onFilterChange(f.key)}
             disabled={f.count === 0 && f.key !== 'all'}
-            className={`text-[10px] font-medium px-1.5 py-0.5 rounded-md border transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+            className={`text-[12px] font-medium px-1.5 py-0.5 rounded-md border transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
               filter === f.key
                 ? 'border-primary bg-primary/10 text-primary'
                 : `border-transparent bg-lavender-50 hover:bg-lavender-200 ${f.tone}`
@@ -174,14 +174,14 @@ function SummaryBar({
 
 function EvidenceRow({ item }: { item: EvidenceItem }) {
   return (
-    <div className="flex items-start gap-2 bg-lavender-50 rounded-lg px-3 py-2 border border-gray-100">
+    <div className="flex items-start gap-2 bg-lavender-50 rounded-xl px-3 py-2.5">
       <StatusIcon status={item.status} />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5 mb-0.5">
-          <span className="text-[9px] font-mono text-gray-400">{item.id}</span>
+          <span className="text-[11px] font-mono text-muted">{item.id}</span>
           {item.isRenewal && (
             <span
-              className="text-[9px] font-bold text-primary bg-primary/10 w-4 h-4 rounded flex items-center justify-center"
+              className="text-[11px] font-bold text-primary bg-primary/10 w-5 h-5 rounded flex items-center justify-center"
               title="Required for Renewal"
             >
               R
@@ -190,19 +190,19 @@ function EvidenceRow({ item }: { item: EvidenceItem }) {
           <StatusBadge status={item.status} />
           {item.attested && (
             <span
-              className="text-[9px] font-medium px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 whitespace-nowrap"
+              className="text-[11px] font-medium px-1.5 py-0.5 rounded-full bg-primary-50 text-primary whitespace-nowrap"
               title="Accepted on the auditor's observation in a live review"
             >
               Attested
             </span>
           )}
         </div>
-        <p className="text-[11px] text-gray-600 leading-relaxed">{item.text}</p>
+        <p className="text-[13px] text-body leading-relaxed">{item.text}</p>
         {item.aiNotes && (
-          <p className="text-[10px] text-gray-400 mt-1 italic">{item.aiNotes}</p>
+          <p className="text-[12px] text-muted mt-1 italic">{item.aiNotes}</p>
         )}
         {item.auditorNote && (
-          <p className="text-[10px] text-blue-700 mt-1 border-l-2 border-blue-200 pl-2 leading-relaxed">
+          <p className="text-[12px] text-primary mt-1 border-l-2 border-primary/30 pl-2 leading-relaxed">
             {item.auditorNote}
           </p>
         )}
@@ -231,16 +231,16 @@ function SectionBlock({
   return (
     <div className={depth > 0 ? 'ml-2' : ''}>
       <div className="flex items-center gap-2 mb-2 mt-3">
-        <span className="text-xs font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md shrink-0">
+        <span className="text-[13.5px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md shrink-0">
           {section.id}
         </span>
-        <h4 className="text-xs font-semibold text-gray-700 leading-tight">
+        <h4 className="text-[13.5px] font-semibold text-ink leading-tight">
           {section.title}
         </h4>
       </div>
 
       {section.description && (
-        <p className="text-[11px] text-gray-400 mb-2 leading-relaxed">
+        <p className="text-[13px] text-muted mb-2 leading-relaxed">
           {section.description.slice(0, 150)}
           {section.description.length > 150 ? '...' : ''}
         </p>
@@ -279,23 +279,23 @@ function CollapsibleSection({
   const done = items.filter((i) => i.status !== 'not-checked').length;
 
   return (
-    <div className="border-b border-gray-100 last:border-b-0 pb-1">
+    <div className="border-b border-[rgba(20,20,60,0.09)] last:border-b-0 pb-1">
       <button
         onClick={() => setOpen((o) => !o)}
         className="w-full flex items-center gap-2 py-2 text-left group"
       >
         {open ? (
-          <ChevronDown className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+          <ChevronDown className="w-3.5 h-3.5 text-muted shrink-0" />
         ) : (
-          <ChevronRight className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+          <ChevronRight className="w-3.5 h-3.5 text-muted shrink-0" />
         )}
-        <span className="text-xs font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md shrink-0">
+        <span className="text-[13.5px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md shrink-0">
           {section.id}
         </span>
-        <span className="text-xs font-semibold text-gray-700 leading-tight flex-1 min-w-0 truncate group-hover:text-primary transition-colors">
+        <span className="text-[13.5px] font-semibold text-ink leading-tight flex-1 min-w-0 truncate group-hover:text-primary transition-colors">
           {section.title}
         </span>
-        <span className="text-[10px] text-gray-400 shrink-0">
+        <span className="text-[12px] text-muted shrink-0">
           {done}/{items.length}
         </span>
       </button>
@@ -342,7 +342,7 @@ export default function EvidenceChecklist({ sections, collapsible }: Props) {
       />
 
       {visible.length === 0 ? (
-        <p className="text-xs text-gray-400 text-center py-6">
+        <p className="text-[13.5px] text-muted text-center py-6">
           No evidence items with this status.
         </p>
       ) : collapsible ? (

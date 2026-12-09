@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@google/generative-ai": "^0.21.0",
+    "@neondatabase/serverless": "^1.2.2",
+    "@vercel/blob": "^2.9.0",
     "docx": "^9.7.1",
     "lucide-react": "^0.460.0",
     "mammoth": "^1.8.0",
@@ -20,7 +22,8 @@
     "react-dom": "^19.0.0",
     "react-dropzone": "^14.3.5",
     "react-markdown": "^9.0.1",
-    "remark-gfm": "^4.0.0"
+    "remark-gfm": "^4.0.0",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

@@ -1,15 +1,11 @@
-'use client';
+import { redirect } from 'next/navigation';
+import { getCurrentUser } from '@/lib/server/auth';
 
-import AuditSetupPanel from '@/components/AuditSetupPanel';
-import ChatPanel from '@/components/ChatPanel';
-import ContextPanel from '@/components/ContextPanel';
+export const dynamic = 'force-dynamic';
 
-export default function Home() {
-  return (
-    <div className="flex h-screen overflow-hidden">
-      <AuditSetupPanel />
-      <ChatPanel />
-      <ContextPanel />
-    </div>
-  );
+/** Send each person to their own starting point */
+export default async function Home() {
+  const user = await getCurrentUser();
+  if (!user) redirect('/login');
+  redirect(user.role === 'admin' ? '/admin' : '/work');
 }

@@ -2,43 +2,51 @@
 
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { User } from 'lucide-react';
-import { ChatMessage as ChatMessageType } from '@/lib/types';
+import { ThreadMessage } from '@/context/AuditContext';
+import { initials } from '@/lib/client/api';
+import { stripChecklist } from '@/lib/client/stream';
 import BeeLogo from './BeeLogo';
 
 interface Props {
-  message: ChatMessageType;
+  message: ThreadMessage;
+  currentUserId: string;
+  currentUserName: string;
 }
 
-export default function ChatMessage({ message }: Props) {
+export default function ChatMessage({ message, currentUserId, currentUserName }: Props) {
   const isUser = message.role === 'user';
 
-  // Strip hidden checklist update from display
-  const displayContent = message.content
-    .replace(/<!--CHECKLIST_UPDATE:[\s\S]*?-->/g, '')
-    .trim();
+  // The hidden checklist block is for the app, not the reader
+  const displayContent = stripChecklist(message.content);
 
   if (isUser) {
+    const mine = !message.userId || message.userId === currentUserId;
+    const name = mine ? 'You' : message.userName || 'Someone';
     return (
-      <div className="flex justify-end gap-2 mb-4">
-        <div className="max-w-[75%] bg-primary text-white rounded-2xl rounded-br-md px-4 py-3 text-sm leading-relaxed">
-          {displayContent}
+      <div className="flex justify-end gap-2.5 mb-5">
+        <div className="max-w-[75%] min-w-0">
+          {!mine && <p className="text-[12px] text-muted text-right mb-1">{name}</p>}
+          <div
+            className={`rounded-2xl rounded-br-md px-4 py-3 text-[14.5px] leading-relaxed whitespace-pre-wrap break-words ${
+              mine ? 'bg-primary text-white' : 'bg-ink text-white'
+            }`}
+          >
+            {displayContent}
+          </div>
         </div>
-        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-1">
-          <User className="w-4 h-4 text-primary" />
-        </div>
+        <span className="avatar w-8 h-8 text-[11px] mt-1" title={name}>
+          {initials(mine ? currentUserName : message.userName || '?')}
+        </span>
       </div>
     );
   }
 
   return (
-    <div className="flex gap-2 mb-4">
-      <div className="w-8 h-8 rounded-full bg-amber-50 flex items-center justify-center shrink-0 mt-1">
+    <div className="flex gap-2.5 mb-5">
+      <div className="w-8 h-8 rounded-full bg-white shadow-control flex items-center justify-center shrink-0 mt-1">
         <BeeLogo size={22} />
       </div>
-      <div
-        className="max-w-[92%] min-w-0 bg-white border border-gray-100 rounded-2xl rounded-bl-md px-4 py-3 text-sm text-gray-700 shadow-sm"
-      >
+      <div className="max-w-[92%] min-w-0 bg-white rounded-2xl rounded-bl-md px-5 py-4 text-[14.5px] text-body shadow-tile">
         {displayContent ? (
           <div className="chat-markdown">
             <ReactMarkdown
@@ -55,18 +63,14 @@ export default function ChatMessage({ message }: Props) {
               {displayContent}
             </ReactMarkdown>
           </div>
-        ) : (
-          <div className="flex items-center gap-2 text-gray-400 py-1">
+        ) : message.isStreaming ? (
+          <div className="flex items-center gap-2 py-1" aria-label="Working">
             <div className="w-2 h-2 bg-primary rounded-full animate-bounce" />
-            <div
-              className="w-2 h-2 bg-primary rounded-full animate-bounce"
-              style={{ animationDelay: '0.15s' }}
-            />
-            <div
-              className="w-2 h-2 bg-primary rounded-full animate-bounce"
-              style={{ animationDelay: '0.3s' }}
-            />
+            <div className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '0.15s' }} />
+            <div className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '0.3s' }} />
           </div>
+        ) : (
+          <p className="text-muted italic">Working on it. This updates when the answer is saved.</p>
         )}
       </div>
     </div>

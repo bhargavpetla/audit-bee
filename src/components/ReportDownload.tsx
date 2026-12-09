@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { useAudit } from '@/context/AuditContext';
-import { ProgramSection, ReportMeta } from '@/lib/types';
-import { Download, Loader2, X } from 'lucide-react';
+import { Download, Loader2 } from 'lucide-react';
+import Dialog from './app/Dialog';
+import { ReportMeta, Tally } from '@/lib/types';
 
 function today(): string {
   return new Date().toISOString().slice(0, 10);
@@ -15,38 +15,25 @@ function guessVersion(title: string): string {
   return match ? match[1] : '1.0';
 }
 
-function countOpenItems(sections: ProgramSection[]): number {
-  let n = 0;
-  const walk = (list: ProgramSection[]) => {
-    for (const s of list) {
-      n += s.evidenceItems.filter(
-        (i) => i.status === 'missing' || i.status === 'partial'
-      ).length;
-      if (s.children) walk(s.children);
-    }
-  };
-  walk(sections);
-  return n;
+interface Props {
+  auditId: string;
+  auditName: string;
+  guideTitle: string;
+  guideFileName: string;
+  tally: Tally;
 }
 
-function countAssessed(sections: ProgramSection[]): number {
-  let n = 0;
-  const walk = (list: ProgramSection[]) => {
-    for (const s of list) {
-      n += s.evidenceItems.filter((i) => i.status !== 'not-checked').length;
-      if (s.children) walk(s.children);
-    }
-  };
-  walk(sections);
-  return n;
-}
-
-export default function ReportDownload() {
-  const { guide, guideFileName } = useAudit();
+/** The Full Audit Final Report, built on the server from every recorded verdict */
+export default function ReportDownload({
+  auditId,
+  auditName,
+  guideTitle,
+  guideFileName,
+  tally,
+}: Props) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-
   const [meta, setMeta] = useState<ReportMeta>({
     programName: '',
     partner: '',
@@ -58,18 +45,16 @@ export default function ReportDownload() {
     language: 'English',
   });
 
-  if (!guide) return null;
-
-  const assessed = countAssessed(guide.sections);
-  const openItems = countOpenItems(guide.sections);
+  const assessed = tally.total - tally.notChecked;
+  const openItems = tally.missing + tally.partial;
 
   const openDialog = () => {
     setError('');
     setMeta((m) => ({
       ...m,
-      programName: m.programName || guide.title,
-      criteriaVersion:
-        m.criteriaVersion || guessVersion(`${guide.title} ${guideFileName}`),
+      programName: m.programName || guideTitle,
+      partner: m.partner || auditName,
+      criteriaVersion: m.criteriaVersion || guessVersion(`${guideTitle} ${guideFileName}`),
     }));
     setOpen(true);
   };
@@ -78,17 +63,15 @@ export default function ReportDownload() {
     setBusy(true);
     setError('');
     try {
-      const res = await fetch('/api/report', {
+      const res = await fetch(`/api/audits/${auditId}/report`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sections: guide.sections, meta }),
+        body: JSON.stringify({ meta }),
       });
-
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         throw new Error(body.error || `Request failed (${res.status})`);
       }
-
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -106,22 +89,15 @@ export default function ReportDownload() {
     }
   };
 
-  const field = (
-    label: string,
-    key: keyof ReportMeta,
-    placeholder = '',
-    type = 'text'
-  ) => (
-    <label className="block">
-      <span className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider">
-        {label}
-      </span>
+  const field = (label: string, key: keyof ReportMeta, placeholder = '', type = 'text') => (
+    <label className="field">
+      <span className="field-label">{label}</span>
       <input
         type={type}
         value={meta[key]}
         placeholder={placeholder}
         onChange={(e) => setMeta({ ...meta, [key]: e.target.value })}
-        className="mt-1 w-full bg-lavender-50 border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-700 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+        className="field-input is-sm"
       />
     </label>
   );
@@ -133,71 +109,50 @@ export default function ReportDownload() {
         disabled={assessed === 0}
         title={
           assessed === 0
-            ? 'Run an analysis first — the report is built from the checklist'
+            ? 'Run an analysis first. The report is built from the checklist.'
             : `Download the final audit report (${openItems} open items)`
         }
-        className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-lavender-50 text-gray-600 hover:bg-lavender-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+        className="pill-btn"
       >
-        <Download className="w-3.5 h-3.5" />
-        Final Report
+        <Download className="w-4 h-4" />
+        Final report
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-5 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-start justify-between mb-3">
-              <div>
-                <h3 className="text-sm font-bold text-gray-900">
-                  Full Audit Final Report
-                </h3>
-                <p className="text-[11px] text-gray-400 mt-0.5">
-                  {assessed} assessed evidence items &bull; {openItems} open
-                </p>
-              </div>
-              <button
-                onClick={() => setOpen(false)}
-                className="text-gray-400 hover:text-gray-600"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="space-y-2.5">
-              {field('Program name', 'programName')}
-              {field('Partner', 'partner', 'Partner name')}
-              {field('Prepared by', 'preparedBy', 'Auditor name')}
+        <Dialog
+          title="Full Audit Final Report"
+          subtitle={`${assessed} assessed evidence items · ${openItems} open`}
+          onClose={() => setOpen(false)}
+        >
+          <div className="grid gap-3">
+            {field('Program name', 'programName')}
+            {field('Partner', 'partner', 'Partner name')}
+            {field('Prepared by', 'preparedBy', 'Auditor name')}
+            <div className="grid grid-cols-2 gap-3">
               {field('Audit date', 'auditDate', '', 'date')}
-              {field('Gap review meeting date', 'gapReviewDate', '', 'date')}
-              {field('Report submission date', 'submissionDate', '', 'date')}
+              {field('Gap review meeting', 'gapReviewDate', '', 'date')}
+              {field('Report submission', 'submissionDate', '', 'date')}
               {field('Criteria version', 'criteriaVersion', 'e.g. 4.2')}
-              {field('Working language', 'language')}
             </div>
-
-            {error && (
-              <p className="text-xs text-red-500 bg-red-50 rounded-lg px-3 py-2 mt-3">
-                {error}
-              </p>
-            )}
-
-            <button
-              onClick={download}
-              disabled={busy}
-              className="mt-4 w-full bg-primary hover:bg-primary-hover disabled:bg-gray-300 text-white font-semibold py-2.5 rounded-xl transition-colors text-sm flex items-center justify-center gap-2"
-            >
-              {busy ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Building…
-                </>
-              ) : (
-                <>
-                  <Download className="w-4 h-4" />
-                  Download .docx
-                </>
-              )}
-            </button>
+            {field('Working language', 'language')}
           </div>
-        </div>
+
+          {error && <p className="form-notice form-error mt-4">{error}</p>}
+
+          <button onClick={download} disabled={busy} className="btn btn-primary btn-block mt-5">
+            {busy ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Building the report
+              </>
+            ) : (
+              <>
+                <Download className="w-4 h-4" />
+                Download .docx
+              </>
+            )}
+          </button>
+        </Dialog>
       )}
     </>
   );

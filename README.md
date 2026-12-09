@@ -1,86 +1,85 @@
 # Audit Bee
 
-An AI-powered audit assistant that helps auditors analyze documents against program guidelines. Upload evidence documents, ask questions, and get intelligent responses grounded in your audit context.
+Audit Bee checks audit evidence against a program guide. An admin uploads the guide, splits its sections among the team, and sees how far each person has got. Team members upload evidence for their own sections, have Audit Bee check it against the guide, and submit it for review.
 
-## Features
+## Who does what
 
-- Upload and parse PDF and DOCX evidence documents
-- Chat with an AI assistant (Gemini 2.0 Flash) about your audit
-- Evidence checklist to track reviewed documents
-- Context panel showing loaded program guide and documents
-- Built with Next.js 15 and Tailwind CSS
+| | Admin | Team member |
+|---|---|---|
+| Upload a program guide and start an audit | Yes | No |
+| Add people, reset passwords, switch accounts off | Yes | No |
+| Assign sections, with a due date and a brief | Yes | No |
+| See the whole guide, every file and every conversation | Yes | Only their assigned sections |
+| Upload evidence and run checks | Any section | Their sections |
+| Submit a section for review | No | Yes |
+| Approve a section or send it back with a note | Yes | No |
+| Build the final report | Yes | No |
 
-## Tech Stack
+The progress view shows each person's checked items, files, checks run and last activity, plus a live activity feed. A section moves from Not started to In progress automatically when work starts on it. If a team member changes the evidence or verdicts of a submitted or approved section, it goes back to In progress and has to be submitted again.
 
-- **Framework:** Next.js 15 (App Router)
-- **AI:** Google Gemini 2.0 Flash via `@google/generative-ai`
-- **Styling:** Tailwind CSS
-- **Document Parsing:** `pdf-parse`, `mammoth`
-- **Language:** TypeScript
+Several people can work at once: verdicts are stored per evidence item, conversations are shared per section, and screens refresh every 15 to 30 seconds.
 
-## Getting Started
+## Tech stack
 
-### Prerequisites
+- Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS, DM Sans
+- Neon Postgres for accounts, sessions, audits, assignments, verdicts, conversations and activity
+- Vercel Blob for the guide and evidence files, uploaded straight from the browser
+- Google Gemini 2.5 Flash for the analysis
+- `pdf-parse` and `mammoth` for reading PDF and DOCX files
 
-- Node.js 18+
-- A [Google Gemini API key](https://aistudio.google.com/app/apikey)
+## Environment variables
 
-### Installation
+| Name | What it is |
+|---|---|
+| `DATABASE_URL` | Neon connection string |
+| `BLOB_READ_WRITE_TOKEN` | Vercel Blob store token |
+| `GEMINI_API_KEY` | Google Gemini API key |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | The first admin, created on first start when no admin exists yet. The password needs at least 10 characters. |
+| `NEXT_PUBLIC_BLOB_ACCESS` | `public` (default) or `private`, matching the Blob store's access setting |
+
+Never commit `.env` or `.env.local`; both are in `.gitignore`.
+
+## Data
+
+All tables live in their own Postgres schema, `auditbee`, so the app can share a Neon database with other apps without touching their tables. The schema is created and migrated automatically on first use.
+
+Files are never linked directly: the app streams them through `/api/documents/<id>/file` after checking who is asking. A private Blob store is still the better choice for audit evidence; create one with `vercel blob create-store <name> --access private` and set `NEXT_PUBLIC_BLOB_ACCESS=private`.
+
+## Run locally
 
 ```bash
-git clone https://github.com/NetworkScience-25/Audit-Bee.git
-cd Audit-Bee
 npm install
-```
-
-### Environment Setup
-
-Create a `.env.local` file in the root directory:
-
-```env
-GEMINI_API_KEY=your-gemini-api-key-here
-```
-
-> Never commit `.env.local` — it is listed in `.gitignore`.
-
-### Run Locally
-
-```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Open http://localhost:3000 and sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Add team members under Team; each gets a temporary password to pass on, which they can change after signing in.
 
-## Deployment
+## Deploy
 
-This app is deployed on [Vercel](https://vercel.com). To deploy your own instance:
+1. Set the environment variables above in the Vercel project.
+2. Push to the branch Vercel deploys from, or run `npx vercel@latest deploy --prod`.
+3. Sign in as the admin from `ADMIN_EMAIL`, then add the team.
 
-1. Push this repo to GitHub
-2. Import the project on [vercel.com](https://vercel.com)
-3. Add `GEMINI_API_KEY` as an environment variable in the Vercel dashboard
-4. Deploy
-
-## Project Structure
+## Project structure
 
 ```
 src/
 ├── app/
-│   ├── api/
-│   │   ├── chat/          # Chat API route
-│   │   ├── upload/        # Document upload route
-│   │   └── parse-guide/   # Program guide parsing route
-│   ├── layout.tsx
-│   └── page.tsx
+│   ├── login/                 # Sign-in
+│   ├── (app)/admin/           # Admin: audits, progress, assigning, team
+│   ├── (app)/work/            # Team member: My work
+│   ├── (app)/audits/[id]/     # The workspace: evidence, chat, checklist
+│   └── api/                   # Auth, users, audits, assignments, documents, chat, report, blob upload
 ├── components/
-│   ├── AuditSetupPanel    # Left panel: setup and document upload
-│   ├── ChatPanel          # Center panel: AI chat interface
-│   ├── ContextPanel       # Right panel: loaded context viewer
-│   ├── EvidenceChecklist  # Document tracking checklist
-│   └── ChatMessage        # Individual chat message component
-├── context/
-│   └── AuditContext       # Global audit state
+│   ├── admin/                 # Admin screens
+│   ├── work/                  # My work
+│   ├── workspace/             # Workspace shell
+│   └── app/                   # Top bar, dialogs, progress bars
+├── context/AuditContext.tsx   # Workspace state, loaded from the server
+├── middleware.ts              # Sends signed-out visitors to /login
 └── lib/
-    ├── gemini.ts          # Gemini AI client
-    ├── types.ts           # Shared TypeScript types
-    └── guide-store.ts     # Program guide state
+    ├── server/                # Database, sessions, permissions, Blob
+    ├── client/                # API and streaming helpers
+    ├── sections.ts            # Section tree helpers
+    └── prompt-builder.ts      # Analysis prompts
 ```
