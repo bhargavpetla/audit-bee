@@ -35,22 +35,25 @@ Several people can work at once: verdicts are stored per evidence item, conversa
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob store token |
 | `GEMINI_API_KEY` | Google Gemini API key |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | The first admin, created on first start when no admin exists yet. The password needs at least 10 characters. |
-| `NEXT_PUBLIC_BLOB_ACCESS` | `public` (default) or `private`, matching the Blob store's access setting |
+| `NEXT_PUBLIC_BLOB_ACCESS` | `private` or `public`, matching the Blob store's access setting. Read at build time. |
 
-Never commit `.env` or `.env.local`; both are in `.gitignore`.
+`DATABASE_URL` and `BLOB_READ_WRITE_TOKEN` are created by Vercel when the Neon database and the Blob store are connected to the project. Never commit `.env` or `.env.local`; both are in `.gitignore`.
 
 ## Data
 
-All tables live in their own Postgres schema, `auditbee`, so the app can share a Neon database with other apps without touching their tables. The schema is created and migrated automatically on first use.
+The app has its own Neon database (`audit-bee-db`) and its own private Blob store (`audit-bee-files`), both connected to the `audit-bee` Vercel project. All tables live in the `auditbee` schema, which is created and migrated automatically on first use.
 
-Files are never linked directly: the app streams them through `/api/documents/<id>/file` after checking who is asking. A private Blob store is still the better choice for audit evidence; create one with `vercel blob create-store <name> --access private` and set `NEXT_PUBLIC_BLOB_ACCESS=private`.
+Files are never linked directly: the app streams them through `/api/documents/<id>/file` after checking who is asking.
 
 ## Run locally
 
 ```bash
 npm install
+npx vercel env pull .env.local   # the database, Blob and Gemini settings
 npm run dev
 ```
+
+Add `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` and `NEXT_PUBLIC_BLOB_ACCESS=private` to `.env.local` as well; `vercel env pull` keeps them. Local development uses the same database and store as the live site.
 
 Open http://localhost:3000 and sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Add team members under Team; each gets a temporary password to pass on, which they can change after signing in.
 
